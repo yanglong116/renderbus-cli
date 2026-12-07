@@ -1,0 +1,39 @@
+{
+  "bin": {
+    "rft": "bin/rft.js"
+  },
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "description": "Renderbus cloud rendering CLI + MCP server (rft)",
+  "engines": {
+    "node": ">=16"
+  },
+  "files": [
+    "bin/",
+    "install.js",
+    "README.md"
+  ],
+  "license": "UNLICENSED",
+  "name": "@renderbus/rft",
+  "os": [
+    "win32",
+    "darwin",
+    "linux"
+  ],
+  "rft": {
+    "brand": "renderbus",
+    "downloadBase": "https://cdl.renderbus.com/client/cli/download",
+    "platforms": [
+      "win32-x64",
+      "darwin-x64",
+      "darwin-arm64",
+      "linux-x64"
+    ]
+  },
+  "scripts": {
+    "postinstall": "node install.js"
+  },
+  "version": "26.1204.575"
+}
