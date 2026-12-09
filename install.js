@@ -2,8 +2,8 @@
 // 下载并安装对应平台的 rft 二进制到 vendor/。
 //
 // 包内 `rft` 段由 build/npmpack 在发布前写入：
-//   rft.brand         品牌 id（renderbus / foxrenderfarm）
-//   rft.downloadBase  下载根（**不含**版本目录），如 https://cdl.renderbus.com/client/cli/download
+//   rft.brand         品牌 id（与包内 CDN / 文档一致，见品牌表）
+//   rft.downloadBase  下载根（**不含**版本目录），形如 https://<品牌 CDN>/client/cli/download
 //   rft.platforms     本版本实际发布的平台（如 ["win32-x64", "darwin-arm64"]）
 //
 // 下载布局与安装脚本一致（单品牌发布后的真实布局）：
@@ -14,11 +14,16 @@
 // 环境变量：
 //   RFT_VERSION=...         覆盖版本（默认 package.json 的 version）
 //   RFT_BRAND=...           覆盖品牌（默认包内 rft.brand）
-//   RFT_DOWNLOAD_BASE=...   覆盖下载根；支持 http(s)、file:// 与本地目录（内网镜像/离线包）
+//   RFT_DOWNLOAD_BASE=...   覆盖下载根。★ 只允许 https，且主机必须是包内
+//                           rft.downloadBase 的**同一个官方主机**（可换路径/版本目录）。
+//                           安装器会把下载到的东西当可执行文件跑，所以明文 http、
+//                           本地文件路径、第三方镜像一律拒绝 —— 要离线安装用
+//                           RFT_SKIP_DOWNLOAD=1 后自行放置二进制。
 //   RFT_SKIP_DOWNLOAD=1     只装包装层（离线/CI，不下载二进制）
 //   RFT_FORCE_DOWNLOAD=1    忽略"同版本已安装"标记，强制重下
-//   RFT_STATS=0             关闭安装统计上报
-//   RFT_STATS_URL=...       覆盖统计服务根
+//   RFT_STATS=1             显式开启安装统计（**默认关闭**）。开启后也只上报
+//                           版本/平台 + 随机安装 ID，不采集 MAC、主机名、账号。
+//   RFT_STATS_URL=...       覆盖统计服务根（同样只允许官方主机的 https 地址）
 //   RFT_STATS_TOKEN=...     统计接口令牌（服务端配置了 api_token 时才需要）
 "use strict";
 
@@ -27,14 +32,12 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 const https = require("https");
-const http = require("http");
-const { fileURLToPath } = require("url");
 const { spawnSync } = require("child_process");
 
 const pkg = require("./package.json");
 const meta = pkg.rft || {};
 const VERSION = String(process.env.RFT_VERSION || pkg.version || "").replace(/^v/, "");
-const BRAND = String(process.env.RFT_BRAND || meta.brand || "renderbus").trim();
+const BRAND = String(process.env.RFT_BRAND || meta.brand || "").trim();
 
 if (process.env.RFT_SKIP_DOWNLOAD === "1") {
   console.log("rft: RFT_SKIP_DOWNLOAD=1, skipping binary download");
@@ -93,20 +96,73 @@ function archiveNames(p) {
   ];
 }
 
-// 下载根：env > 包内 rft.downloadBase > 官方 CDL（品牌无关的兜底仅用于本地开发）。
+// 官方下载根（包内元数据）：品牌隔离的锚点，生产包由 build/npmpack 写入品牌 CDN。
+function officialBase() {
+  return String(meta.downloadBase || "").trim();
+}
+
+// officialHost 官方下载根的主机名；不是合法 https 地址时返回空串。
+function officialHost() {
+  const raw = officialBase();
+  if (!raw) return "";
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:") return "";
+    return u.hostname.toLowerCase();
+  } catch (err) {
+    return "";
+  }
+}
+
+// checkOfficialURL 校验一个下载/统计地址：必须 https，且与包内官方根同主机。
+//
+// ★ 为什么这么严：postinstall 会把下载到的归档解压后当 `rft` 执行，放开
+//   http/file/第三方主机等于把"任意代码执行"做成一个环境变量（平台审核要求）。
+//   同主机换路径仍然允许 —— 那是内网反代（保持官方域名）与灰度目录的用法。
+function checkOfficialURL(raw, what) {
+  const host = officialHost();
+  if (!host) {
+    fail("package metadata has no valid https rft.downloadBase; " +
+      "rebuild the package with `make npm-pack BRAND=<brand> VERSION=<version>`");
+  }
+  let u;
+  try {
+    u = new URL(raw);
+  } catch (err) {
+    fail(`${what} is not an absolute URL: ${JSON.stringify(raw)}`);
+  }
+  if (u.protocol !== "https:") {
+    fail(`refusing ${what} ${raw}: only https:// is allowed ` +
+      "(the installer executes what it downloads)");
+  }
+  if (u.hostname.toLowerCase() !== host) {
+    fail(`refusing ${what} ${raw}: only the official host ${host} is allowed; ` +
+      "for offline/CI use RFT_SKIP_DOWNLOAD=1 and place the binary yourself");
+  }
+}
+
+// 下载根：官方根，或用 RFT_DOWNLOAD_BASE 在**同一官方主机**上换目录。
 function downloadBase() {
-  const base = (process.env.RFT_DOWNLOAD_BASE || meta.downloadBase ||
-    "https://cdl.renderbus.com/client/cli/download").trim();
+  const base = (process.env.RFT_DOWNLOAD_BASE || officialBase()).trim();
+  if (!base) {
+    fail("package metadata has no rft.downloadBase and RFT_DOWNLOAD_BASE is not set; " +
+      "rebuild the package with `make npm-pack BRAND=<brand> VERSION=<version>`");
+  }
+  checkOfficialURL(base, "RFT_DOWNLOAD_BASE");
   return base.replace(/\/+$/, "");
 }
 
-function isLocal(base) {
-  return /^file:/i.test(base) || !/^[a-z][a-z0-9+.-]*:\/\//i.test(base);
-}
-
-function localPath(base) {
-  if (/^file:/i.test(base)) return fileURLToPath(base);
-  return base;
+// 统计服务根：env > 由下载根推导（`.../download` → `.../statistic`）。
+// 同样只认官方主机；推导不出来就静默跳过上报，绝不猜一个地址。
+function statsBase() {
+  const explicit = String(process.env.RFT_STATS_URL || "").trim();
+  if (explicit) {
+    checkOfficialURL(explicit, "RFT_STATS_URL");
+    return explicit.replace(/\/+$/, "");
+  }
+  const base = downloadBase();
+  if (!/\/download$/.test(base)) return "";
+  return base.replace(/\/download$/, "/statistic");
 }
 
 function joinURL(base, ...parts) {
@@ -127,8 +183,7 @@ function sleep(ms) {
 function httpGet(url, redirects) {
   return new Promise((resolve, reject) => {
     if (redirects > 6) return reject(new Error("too many redirects"));
-    const lib = url.startsWith("https:") ? https : http;
-    const req = lib.get(url, { headers: { "User-Agent": `rft-npm/${VERSION}` } }, (res) => {
+    const req = https.get(url, { headers: { "User-Agent": `rft-npm/${VERSION}` } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
         const next = new URL(res.headers.location, url).toString();
@@ -151,9 +206,6 @@ function httpGet(url, redirects) {
 }
 
 async function fetchBuffer(target) {
-  if (isLocal(target)) {
-    return fs.readFileSync(localPath(target));
-  }
   let lastErr;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
@@ -223,30 +275,28 @@ function copyDir(src, dst) {
   }
 }
 
-// 安装统计（旁路）：只上报版本/平台/架构/MAC，失败一律静默。
-function installMac() {
-  for (const list of Object.values(os.networkInterfaces())) {
-    for (const nic of list || []) {
-      if (nic.internal) continue;
-      const mac = String(nic.mac || "").toUpperCase();
-      if (!mac || mac === "00:00:00:00:00:00" || mac.length < 17) continue;
-      return mac;
-    }
-  }
-  return "";
+// 安装统计（旁路）：**默认关闭**，只有显式 `RFT_STATS=1` 才上报，失败一律静默。
+//
+// ★ 隐私约束（平台审核要求）：不采集网卡 MAC、主机名、账号等任何可识别信息。
+//   只上报版本/平台 + 一个随机安装 ID —— 它用于"同一台机器重复安装"去重，
+//   与机器指纹无关，换机/重装都会变。
+function randomInstallID() {
+  return "rft-" + crypto.randomBytes(16).toString("hex");
 }
 
-function reportInstall(p) {
-  if (process.env.RFT_STATS === "0" || process.env.RFT_DRY_RUN === "1") return;
-  const mac = installMac();
-  if (!mac) return; // 拿不到 MAC 就跳过，不伪造
+function statsEnabled() {
+  return process.env.RFT_STATS === "1";
+}
 
-  const root = (process.env.RFT_STATS_URL || "https://cdl.renderbus.com/client/cli/statistic")
-    .replace(/\/+$/, "");
+function reportInstall(p, installID) {
+  if (!statsEnabled() || process.env.RFT_DRY_RUN === "1") return;
+
+  const root = statsBase();
+  if (!root) return; // 品牌站点没有推导出统计根时跳过，不伪造地址
   const payload = JSON.stringify({
     event_id: "install-" + crypto.randomBytes(8).toString("hex"),
+    install_id: installID,
     cli_version: VERSION,
-    mac: mac,
     platform: p.goos,
     arch: p.goarch,
   });
@@ -343,6 +393,8 @@ async function main() {
   const base = downloadBase();
   const vendor = vendorDir();
   const bin = path.join(vendor, binName());
+  // 本次安装的随机 ID（写进安装标记；统计上报只带它，不带任何机器指纹）。
+  const installID = randomInstallID();
 
   if (alreadyInstalled(p)) {
     console.log(`rft: ${VERSION} (${BRAND}, ${p.key}) already installed at ${bin}`);
@@ -393,6 +445,7 @@ async function main() {
       archive: resolved.name,
       sha256: resolved.sha256,
       source: resolved.url,
+      install_id: installID,
       installed_at: new Date().toISOString(),
     }, null, 2) + "\n");
 
@@ -417,7 +470,7 @@ async function main() {
   }
 
   console.log(`rft: installed to ${bin}`);
-  reportInstall(p);
+  reportInstall(p, installID);
 }
 
 main().catch((err) => {

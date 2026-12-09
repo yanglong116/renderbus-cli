@@ -1,0 +1,34 @@
+# License
+
+Renderbus cloud rendering CLI (`rft`) - npm package `@renderbus/rft` `26.1209.606`
+
+Copyright (c) 2026 Renderbus. All rights reserved.
+
+This package (the launcher) and the binaries it downloads are proprietary software
+of Renderbus (the "Software"). All rights not expressly granted are reserved.
+
+## Granted
+
+- You may install and use the Software on your own machines, as permitted by the
+  Renderbus terms of service you accepted when you created your account.
+- You may uninstall and delete the Software at any time.
+
+## Not granted
+
+- Redistribution, sublicensing, selling, renting or lending the Software, in whole
+  or in part, including republishing this package or its downloaded archives.
+- Modification, reverse engineering, decompilation or disassembly of the bundled
+  binaries, except to the extent such restriction is prohibited by applicable law.
+- Use of the Software to build a competing service, or removal of any proprietary
+  notice, trademark or attribution from the Software.
+
+## Disclaimer
+
+The Software is provided "AS IS", without warranty of any kind, express or implied,
+including but not limited to the warranties of merchantability, fitness for a
+particular purpose and non-infringement. In no event shall the copyright holder be
+liable for any claim, damages or other liability arising from the use of the Software.
+
+## Contact
+
+Licensing and commercial questions: Renderbus (https://www.renderbus.com).

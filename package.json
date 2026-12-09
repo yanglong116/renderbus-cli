@@ -11,17 +11,21 @@
     "node": ">=16"
   },
   "files": [
+    "LICENSE",
     "bin/",
     "install.js",
     "README.md"
   ],
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
   "name": "@renderbus/rft",
   "os": [
     "win32",
     "darwin",
     "linux"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "rft": {
     "brand": "renderbus",
     "downloadBase": "https://cdl.renderbus.com/client/cli/download",
@@ -35,5 +39,5 @@
   "scripts": {
     "postinstall": "node install.js"
   },
-  "version": "26.1204.575"
+  "version": "26.1209.606"
 }

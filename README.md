@@ -12,18 +12,18 @@ npx @renderbus/rft agent install --all --skills
 ## How it works
 
 The package only contains the launcher. `postinstall` downloads
-`renderfarmtool_26.1204.575_renderbus_<os>_<arch>.zip` from
-`https://cdl.renderbus.com/client/cli/download/renderbus/v26.1204.575/`, verifies it against that directory's `SHA256SUMS`,
+`renderfarmtool_26.1209.606_renderbus_<os>_<arch>.zip` from
+`https://cdl.renderbus.com/client/cli/download/renderbus/v26.1209.606/`, verifies it against that directory's `SHA256SUMS`,
 and unpacks the binary plus `plugins/` and `skills/` into `vendor/`.
 The `rft` bin shim then executes it.
 
 | Env | 作用 |
 |---|---|
 | `RFT_VERSION` | override the release version (default: package version) |
-| `RFT_DOWNLOAD_BASE` | override the download root (intranet mirror / `file://` directory) |
-| `RFT_SKIP_DOWNLOAD=1` | install the wrapper only (offline / CI) |
+| `RFT_DOWNLOAD_BASE` | override the download path **on the official host** (https only; plain http, local file paths and third-party hosts are refused) |
+| `RFT_SKIP_DOWNLOAD=1` | install the wrapper only (offline / CI; place the binary yourself) |
 | `RFT_FORCE_DOWNLOAD=1` | re-download even if the same version is already installed |
-| `RFT_STATS=0` | disable the install-statistics ping |
+| `RFT_STATS=1` | opt in to the install-statistics ping (off by default; sends a random install ID, never a MAC address) |
 
 Published platforms for this version: win32-x64, darwin-x64, darwin-arm64, linux-x64.
 
