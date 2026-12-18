@@ -17,7 +17,7 @@ The package only contains the launcher. `postinstall` downloads
 and unpacks the binary plus `plugins/` and `skills/` into `vendor/`.
 The `rft` bin shim then executes it.
 
-| Env | 作用 |
+| Env | Purpose |
 |---|---|
 | `RFT_VERSION` | override the release version (default: package version) |
 | `RFT_DOWNLOAD_BASE` | override the download path **on the official host** (https only; plain http, local file paths and third-party hosts are refused) |
