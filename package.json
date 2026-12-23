@@ -39,5 +39,5 @@
   "scripts": {
     "postinstall": "node install.js"
   },
-  "version": "26.1223.846"
+  "version": "26.1223.859"
 }

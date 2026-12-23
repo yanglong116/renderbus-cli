@@ -12,8 +12,8 @@ npx @renderbus/rft agent install --all --skills
 ## How it works
 
 The package only contains the launcher. `postinstall` downloads
-`renderfarmtool_26.1223.846_renderbus_<os>_<arch>.zip` from
-`https://cdl.renderbus.com/client/cli/download/renderbus/v26.1223.846/`, verifies it against that directory's `SHA256SUMS`,
+`renderfarmtool_26.1223.859_renderbus_<os>_<arch>.zip` from
+`https://cdl.renderbus.com/client/cli/download/renderbus/v26.1223.859/`, verifies it against that directory's `SHA256SUMS`,
 and unpacks the binary plus `plugins/` and `skills/` into `vendor/`.
 The `rft` bin shim then executes it.
 
