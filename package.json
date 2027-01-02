@@ -34,10 +34,11 @@
       "darwin-x64",
       "darwin-arm64",
       "linux-x64"
-    ]
+    ],
+    "releaseVersion": "27.0102.985"
   },
   "scripts": {
     "postinstall": "node install.js"
   },
-  "version": "26.1231.982"
+  "version": "27.102.985"
 }

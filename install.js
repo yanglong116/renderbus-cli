@@ -36,7 +36,7 @@ const { spawnSync } = require("child_process");
 
 const pkg = require("./package.json");
 const meta = pkg.rft || {};
-const VERSION = String(process.env.RFT_VERSION || pkg.version || "").replace(/^v/, "");
+const VERSION = String(process.env.RFT_VERSION || meta.releaseVersion || pkg.version || "").replace(/^v/, "");
 const BRAND = String(process.env.RFT_BRAND || meta.brand || "").trim();
 
 if (process.env.RFT_SKIP_DOWNLOAD === "1") {

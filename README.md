@@ -12,14 +12,14 @@ npx @renderbus/rft agent install --all --skills
 ## How it works
 
 The package only contains the launcher. `postinstall` downloads
-`renderfarmtool_26.1231.982_renderbus_<os>_<arch>.zip` from
-`https://cdl.renderbus.com/client/cli/download/renderbus/v26.1231.982/`, verifies it against that directory's `SHA256SUMS`,
+`renderfarmtool_27.0102.985_renderbus_<os>_<arch>.zip` from
+`https://cdl.renderbus.com/client/cli/download/renderbus/v27.0102.985/`, verifies it against that directory's `SHA256SUMS`,
 and unpacks the binary plus `plugins/` and `skills/` into `vendor/`.
 The `rft` bin shim then executes it.
 
 | Env | Purpose |
 |---|---|
-| `RFT_VERSION` | override the release version (default: package version) |
+| `RFT_VERSION` | override the release version (default: bundled CLI release) |
 | `RFT_DOWNLOAD_BASE` | override the download path **on the official host** (https only; plain http, local file paths and third-party hosts are refused) |
 | `RFT_SKIP_DOWNLOAD=1` | install the wrapper only (offline / CI; place the binary yourself) |
 | `RFT_FORCE_DOWNLOAD=1` | re-download even if the same version is already installed |
